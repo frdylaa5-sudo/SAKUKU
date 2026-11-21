@@ -1,0 +1,31 @@
+
+name: atur_uang
+description: A Flutter app for managing student pocket money.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  sqlite3: ^3.1.4
+  drift: ^2.35.2
+  drift_flutter: ^0.3.1
+  path_provider: ^2.1.5
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^3.0.0
+  build_runner: ^2.10.4
+  drift_dev: ^2.35.2
+
+
+flutter:
+  uses-material-design: true
