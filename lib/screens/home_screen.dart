@@ -35,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final pages = <Widget>[
       _DashboardPage(
         onAddTransaction: () => _onItemTapped(1),
+        onOpenStatistics: () => _onItemTapped(2),
       ),
       const TransactionScreen(),
       const StatisticsScreen(),
@@ -86,9 +87,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _DashboardPage extends StatefulWidget {
   final VoidCallback onAddTransaction;
+  final VoidCallback onOpenStatistics;
 
   const _DashboardPage({
     required this.onAddTransaction,
+    required this.onOpenStatistics,
   });
 
   @override
@@ -230,6 +233,120 @@ class _DashboardPageState extends State<_DashboardPage> {
                     ),
                   ],
                 ),
+
+                const SizedBox(height: 24),
+
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Menu Pintasan',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: darkText,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 0.95,
+                  children: [
+                    _shortcutItem(
+                      Icons.account_balance_wallet_rounded,
+                      'Kelola Saldo',
+                      const Color(0xFFEDE6FF),
+                      primaryPurple,
+                      () => showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Kelola Saldo'),
+                          content: const Text(
+                            'Pantau saldo dan kondisi keuanganmu melalui Beranda SAKUKU.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Tutup'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _shortcutItem(
+                      Icons.add_circle_rounded,
+                      'Pemasukan',
+                      const Color(0xFFE5F8EF),
+                      const Color(0xFF159B65),
+                      widget.onAddTransaction,
+                    ),
+                    _shortcutItem(
+                      Icons.receipt_long_rounded,
+                      'Pengeluaran',
+                      const Color(0xFFFFEEEE),
+                      const Color(0xFFE65B57),
+                      widget.onAddTransaction,
+                    ),
+                    _shortcutItem(
+                      Icons.bar_chart_rounded,
+                      'Laporan',
+                      const Color(0xFFEAF2FF),
+                      const Color(0xFF3976D5),
+                      widget.onOpenStatistics,
+                    ),
+                    _shortcutItem(
+                      Icons.lightbulb_rounded,
+                      'Tips Hemat',
+                      const Color(0xFFFFF5DF),
+                      const Color(0xFFD69A20),
+                      () => showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Tips Hemat'),
+                          content: const Text(
+                            'Buat anggaran harian, catat setiap pengeluaran, '
+                            'dan sisihkan uang untuk tabungan.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Mengerti'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _shortcutItem(
+                      Icons.savings_rounded,
+                      'Target Tabungan',
+                      const Color(0xFFFCEAF4),
+                      const Color(0xFFCE4F91),
+                      () => showDialog(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Target Tabungan'),
+                          content: const Text(
+                            'Tentukan tujuan menabung dan sisihkan uang secara rutin.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Mengerti'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 26),
 
                 const SizedBox(height: 26),
 
@@ -651,6 +768,64 @@ class _BalanceInfo extends StatelessWidget {
       ],
     );
   }
+}
+
+// MENU PINTASAN
+Widget _shortcutItem(
+  IconData icon,
+  String title,
+  Color background,
+  Color iconColor,
+  VoidCallback onTap,
+) {
+  return Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          vertical: 16,
+          horizontal: 8,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: const Color(0xFFEAE8F2),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 25,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: darkText,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 // ======================================================
