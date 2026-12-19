@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
+import 'savings_screen.dart';
 import '../database/database_helper.dart';
 import '../models/transaction_model.dart';
 import '../models/user_settings.dart';
@@ -256,7 +256,8 @@ class _DashboardPageState extends State<_DashboardPage> {
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 0.95,
+                  childAspectRatio:
+                      MediaQuery.of(context).size.width > 900 ? 3.0 : 0.95,
                   children: [
                     _shortcutItem(
                       Icons.account_balance_wallet_rounded,
@@ -357,7 +358,15 @@ class _DashboardPageState extends State<_DashboardPage> {
                   remaining: remaining,
                   progress: progress,
                 ),
+                const SizedBox(height: 16),
 
+// REKOMENDASI UANG HARIAN
+                _buildDailyRecommendation(
+                  remainingBudget: remaining,
+                  monthlyBudget: budget,
+                ),
+
+                const SizedBox(height: 26),
                 const SizedBox(height: 26),
 
                 // TRANSACTION HEADER
@@ -673,6 +682,103 @@ class _DashboardPageState extends State<_DashboardPage> {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+// REKOMENDASI UANG HARIAN
+  Widget _buildDailyRecommendation({
+    required int remainingBudget,
+    required int monthlyBudget,
+  }) {
+    final now = DateTime.now();
+    final nextMonth = DateTime(now.year, now.month + 1, 1);
+    final today = DateTime(now.year, now.month, now.day);
+    final daysRemaining = nextMonth.difference(today).inDays;
+
+    final dailyLimit = monthlyBudget <= 0 || remainingBudget <= 0
+        ? 0
+        : (remainingBudget / daysRemaining).floor();
+
+    final isOverBudget = remainingBudget < 0;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF29234F),
+            Color(0xFF7257E8),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: primaryPurple.withValues(alpha: 0.20),
+            blurRadius: 15,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome_rounded,
+                color: Color(0xFFFFD66B),
+                size: 28,
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Rekomendasi SAKUKU',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Text(
+            monthlyBudget <= 0
+                ? 'Atur anggaran bulanan melalui Profil.'
+                : isOverBudget
+                    ? 'Pengeluaranmu sudah melewati anggaran!'
+                    : 'Batas pengeluaran yang disarankan:',
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (monthlyBudget > 0 && !isOverBudget)
+            Text(
+              'Rp ${CurrencyFormatter.format(dailyLimit)} / hari',
+              style: const TextStyle(
+                color: Color(0xFFFFD66B),
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            monthlyBudget <= 0
+                ? 'Mulai atur keuanganmu agar SAKUKU bisa memberikan rekomendasi.'
+                : isOverBudget
+                    ? 'Kurangi pengeluaran yang tidak penting.'
+                    : 'Sisa anggaran dibagi untuk $daysRemaining hari sampai akhir bulan.',
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+            ),
           ),
         ],
       ),

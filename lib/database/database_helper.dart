@@ -21,6 +21,7 @@ class Transactions extends Table {
   IntColumn get amount => integer().customConstraint(
         'NOT NULL CHECK (amount > 0)',
       )();
+
   TextColumn get category => text()();
 
   TextColumn get description => text().nullable()();
@@ -34,6 +35,7 @@ class Transactions extends Table {
         {type},
       ];
 }
+
 // ======================================================
 // USER SETTINGS TABLE
 // ======================================================
@@ -57,6 +59,22 @@ class UserSettingsTable extends Table {
 }
 
 // ======================================================
+// SAVINGS GOALS TABLE
+// ======================================================
+
+class SavingsGoals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get title => text()();
+
+  IntColumn get targetAmount => integer()();
+
+  IntColumn get savedAmount => integer().withDefault(const Constant(0))();
+
+  TextColumn get createdAt => text()();
+}
+
+// ======================================================
 // DATABASE HELPER
 // ======================================================
 
@@ -64,10 +82,10 @@ class UserSettingsTable extends Table {
   tables: [
     Transactions,
     UserSettingsTable,
+    SavingsGoals,
   ],
 )
 class DatabaseHelper extends _$DatabaseHelper {
-  // Singleton
   DatabaseHelper._privateConstructor()
       : super(
           driftDatabase(
@@ -85,7 +103,23 @@ class DatabaseHelper extends _$DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._privateConstructor();
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  // ====================================================
+  // DATABASE MIGRATION
+  // ====================================================
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.createTable(savingsGoals);
+          }
+        },
+      );
 
   // ====================================================
   // INITIALIZATION
@@ -99,7 +133,6 @@ class DatabaseHelper extends _$DatabaseHelper {
   // TRANSACTION CRUD
   // ====================================================
 
-  // INSERT
   Future<int> insertTransaction(
     TransactionModel transaction,
   ) async {
@@ -115,7 +148,6 @@ class DatabaseHelper extends _$DatabaseHelper {
     );
   }
 
-  // GET ALL
   Future<List<TransactionModel>> getAllTransactions() async {
     final rows = await (select(transactions)
           ..orderBy([
@@ -129,7 +161,6 @@ class DatabaseHelper extends _$DatabaseHelper {
     return rows.map(_rowToModel).toList();
   }
 
-  // GET BY ID
   Future<TransactionModel?> getTransactionById(int id) async {
     final row = await (select(transactions)..where((t) => t.id.equals(id)))
         .getSingleOrNull();
@@ -139,7 +170,6 @@ class DatabaseHelper extends _$DatabaseHelper {
     return _rowToModel(row);
   }
 
-  // UPDATE
   Future<int> updateTransaction(
     TransactionModel transaction,
   ) async {
@@ -159,12 +189,10 @@ class DatabaseHelper extends _$DatabaseHelper {
     );
   }
 
-  // DELETE BY ID
   Future<int> deleteTransaction(int id) async {
     return (delete(transactions)..where((t) => t.id.equals(id))).go();
   }
 
-  // DELETE ALL
   Future<int> deleteAllTransactions() async {
     return delete(transactions).go();
   }
@@ -177,25 +205,20 @@ class DatabaseHelper extends _$DatabaseHelper {
     final result = await customSelect(
       'SELECT COALESCE(SUM(amount), 0) AS total '
       'FROM transactions WHERE type = ?',
-      variables: [
-        Variable.withString(type),
-      ],
+      variables: [Variable.withString(type)],
     ).getSingle();
 
     return result.read<int>('total');
   }
 
-  // TOTAL INCOME
   Future<int> getTotalIncome() async {
     return _getTotalByType('income');
   }
 
-  // TOTAL EXPENSE
   Future<int> getTotalExpense() async {
     return _getTotalByType('expense');
   }
 
-  // BALANCE
   Future<int> getBalance() async {
     final income = await getTotalIncome();
     final expense = await getTotalExpense();
@@ -203,7 +226,6 @@ class DatabaseHelper extends _$DatabaseHelper {
     return income - expense;
   }
 
-  // GET BY TYPE
   Future<List<TransactionModel>> getTransactionsByType(
     String type,
   ) async {
@@ -224,7 +246,6 @@ class DatabaseHelper extends _$DatabaseHelper {
     return rows.map(_rowToModel).toList();
   }
 
-  // GET BY DATE RANGE
   Future<List<TransactionModel>> getTransactionsByDateRange(
     String start,
     String end,
@@ -252,7 +273,6 @@ class DatabaseHelper extends _$DatabaseHelper {
   // USER SETTINGS
   // ====================================================
 
-  // SAVE SETTINGS
   Future<int> saveUserSettings(
     UserSettings settings,
   ) async {
@@ -268,7 +288,6 @@ class DatabaseHelper extends _$DatabaseHelper {
     );
   }
 
-  // GET SETTINGS
   Future<UserSettings> getUserSettings() async {
     final row = await (select(userSettingsTable)..where((u) => u.id.equals(1)))
         .getSingleOrNull();
@@ -294,6 +313,78 @@ class DatabaseHelper extends _$DatabaseHelper {
       nextAllowanceDate: row.nextAllowanceDate,
       themeMode: row.themeMode,
     );
+  }
+
+  // ====================================================
+  // SAVINGS GOALS CRUD
+  // ====================================================
+
+  // TAMBAH TARGET
+  Future<int> insertSavingsGoal({
+    required String title,
+    required int targetAmount,
+    int savedAmount = 0,
+  }) async {
+    if (title.trim().isEmpty || targetAmount <= 0) {
+      throw ArgumentError('Nama dan nominal target harus valid.');
+    }
+
+    if (savedAmount < 0 || savedAmount > targetAmount) {
+      throw ArgumentError('Nominal tabungan tidak valid.');
+    }
+
+    return into(savingsGoals).insert(
+      SavingsGoalsCompanion.insert(
+        title: title.trim(),
+        targetAmount: targetAmount,
+        savedAmount: Value(savedAmount),
+        createdAt: DateTime.now().toIso8601String(),
+      ),
+    );
+  }
+
+  // AMBIL SEMUA TARGET
+  Future<List<SavingsGoal>> getAllSavingsGoals() async {
+    return (select(savingsGoals)
+          ..orderBy([
+            (t) => OrderingTerm(
+                  expression: t.id,
+                  mode: OrderingMode.desc,
+                ),
+          ]))
+        .get();
+  }
+
+  // TAMBAH TABUNGAN
+  Future<int> addSavingsAmount({
+    required int id,
+    required int amount,
+  }) async {
+    if (amount <= 0) {
+      throw ArgumentError('Nominal tabungan harus lebih dari nol.');
+    }
+
+    final goal = await (select(savingsGoals)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+
+    if (goal == null) {
+      throw ArgumentError('Target tabungan tidak ditemukan.');
+    }
+
+    if (goal.savedAmount + amount > goal.targetAmount) {
+      throw ArgumentError('Nominal melebihi sisa target tabungan.');
+    }
+
+    return (update(savingsGoals)..where((t) => t.id.equals(id))).write(
+      SavingsGoalsCompanion(
+        savedAmount: Value(goal.savedAmount + amount),
+      ),
+    );
+  }
+
+  // HAPUS TARGET
+  Future<int> deleteSavingsGoal(int id) async {
+    return (delete(savingsGoals)..where((t) => t.id.equals(id))).go();
   }
 
   // ====================================================
